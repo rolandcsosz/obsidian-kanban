@@ -266,6 +266,21 @@ export function MarkdownEditor({
     };
   }, []);
 
+  const onSubmitTouchEnd = (e: TouchEvent) => {
+    if (!e.cancelable) return;
+    e.preventDefault();
+
+    const touch = e.changedTouches[0];
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const isInside =
+      touch.clientX >= rect.left &&
+      touch.clientX <= rect.right &&
+      touch.clientY >= rect.top &&
+      touch.clientY <= rect.bottom;
+
+    if (isInside && internalRef.current) onSubmit(internalRef.current);
+  };
+
   const cls = ['cm-table-widget'];
   if (className) cls.push(className);
 
@@ -274,6 +289,8 @@ export function MarkdownEditor({
       <div className={classcat(cls)} ref={elRef}></div>
       {Platform.isMobile && (
         <button
+          onMouseDown={(e) => e.preventDefault()}
+          onTouchEnd={onSubmitTouchEnd}
           onClick={() => onSubmit(internalRef.current)}
           className={classcat([c('item-submit-button'), 'mod-cta'])}
         >

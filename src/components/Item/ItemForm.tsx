@@ -55,7 +55,9 @@ export function ItemForm({ addItems, editState, setEditState, hideButton }: Item
               }
             }}
             onSubmit={(cm) => {
-              createItem(cm.state.doc.toString());
+              const title = cm.state.doc.toString();
+              if (title.trim()) createItem(title);
+              clear();
             }}
             onEscape={clear}
           />
