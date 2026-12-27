@@ -3,7 +3,7 @@ import update from 'immutability-helper';
 import { Board, Item, Lane, LaneSort, TagSort } from '../components/types';
 import { defaultSort } from './util';
 
-const stripHash = (tag: string) => tag.replace(/^#/, '');
+export const stripHash = (tag: string) => tag.replace(/^#/, '');
 
 export function getTagSortIndex(tags: string[], tagSortOrder: TagSort[] | undefined) {
   const names = tags.map(stripHash);

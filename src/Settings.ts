@@ -77,6 +77,7 @@ export interface KanbanSettings {
   'new-line-trigger'?: 'enter' | 'shift-enter';
   'new-note-folder'?: string;
   'new-note-template'?: string;
+  'only-suggest-board-tags'?: boolean;
   'show-add-list'?: boolean;
   'show-archive-all'?: boolean;
   'show-board-settings'?: boolean;
@@ -126,6 +127,7 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'new-line-trigger',
   'new-note-folder',
   'new-note-template',
+  'only-suggest-board-tags',
   'show-add-list',
   'show-archive-all',
   'show-board-settings',
@@ -604,6 +606,50 @@ export class SettingsManager {
 
                 this.applySettingsUpdate({
                   $unset: ['auto-sort-columns'],
+                });
+              });
+          });
+      });
+
+    new Setting(contentEl)
+      .setName(t('Only suggest board tags'))
+      .setDesc(
+        t(
+          'When toggled, typing # in a card only suggests the tags from the tag sort order and tag colors.'
+        )
+      )
+      .then((setting) => {
+        let toggleComponent: ToggleComponent;
+
+        setting
+          .addToggle((toggle) => {
+            toggleComponent = toggle;
+
+            const [value, globalValue] = this.getSetting('only-suggest-board-tags', local);
+
+            if (value !== undefined) {
+              toggle.setValue(value as boolean);
+            } else if (globalValue !== undefined) {
+              toggle.setValue(globalValue as boolean);
+            }
+
+            toggle.onChange((newValue) => {
+              this.applySettingsUpdate({
+                'only-suggest-board-tags': {
+                  $set: newValue,
+                },
+              });
+            });
+          })
+          .addExtraButton((b) => {
+            b.setIcon('lucide-rotate-ccw')
+              .setTooltip(t('Reset to default'))
+              .onClick(() => {
+                const [, globalValue] = this.getSetting('only-suggest-board-tags', local);
+                toggleComponent.setValue(!!globalValue);
+
+                this.applySettingsUpdate({
+                  $unset: ['only-suggest-board-tags'],
                 });
               });
           });

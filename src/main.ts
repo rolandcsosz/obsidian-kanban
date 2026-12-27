@@ -15,7 +15,7 @@ import { createApp } from './DragDropApp';
 import { KanbanView, kanbanIcon, kanbanViewType } from './KanbanView';
 import { KanbanSettings, KanbanSettingsTab } from './Settings';
 import { StateManager } from './StateManager';
-import { DateSuggest, TimeSuggest } from './components/Editor/suggest';
+import { BoardTagSuggest, DateSuggest, TimeSuggest } from './components/Editor/suggest';
 import { getParentWindow } from './dnd/util/getWindow';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
@@ -102,6 +102,7 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerEditorSuggest(new TimeSuggest(this.app, this));
     this.registerEditorSuggest(new DateSuggest(this.app, this));
+    this.registerBoardTagSuggest();
 
     this.registerEvent(
       this.app.workspace.on('window-open', (_: any, win: Window) => {
@@ -177,6 +178,17 @@ export default class KanbanPlugin extends Plugin {
     }
 
     return null;
+  }
+
+  registerBoardTagSuggest() {
+    const boardTagSuggest = new BoardTagSuggest(this.app, this);
+    this.registerEditorSuggest(boardTagSuggest);
+
+    const suggests = (this.app.workspace as any).editorSuggest?.suggests;
+    if (Array.isArray(suggests) && suggests.includes(boardTagSuggest)) {
+      suggests.remove(boardTagSuggest);
+      suggests.unshift(boardTagSuggest);
+    }
   }
 
   getStateManager(file: TFile) {

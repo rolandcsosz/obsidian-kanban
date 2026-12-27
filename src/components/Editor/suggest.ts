@@ -9,6 +9,8 @@ import {
   moment,
 } from 'obsidian';
 
+import { StateManager } from '../../StateManager';
+import { stripHash } from '../../helpers/tagSort';
 import KanbanPlugin from '../../main';
 import { buildTimeArray } from '../Item/helpers';
 import { c, escapeRegExpStr } from '../helpers';
@@ -25,6 +27,28 @@ export function matchDateTrigger(dateTrigger: string, editor: Editor, cursor: Ed
   const textCtx = (editor.getLine(cursor.line) || '').slice(0, cursor.ch);
   const dateTriggerRegex = new RegExp(`(?:^|\\s)${escapeRegExpStr(dateTrigger)}{?([^}]*)$`);
   return textCtx.match(dateTriggerRegex);
+}
+
+export function matchTag(editor: Editor, cursor: EditorPosition) {
+  const textCtx = (editor.getLine(cursor.line) || '').slice(0, cursor.ch);
+  return textCtx.match(
+    /(?:^|\s)#([^\u2000-\u206F\u2E00-\u2E7F'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]*)$/
+  );
+}
+
+export function getBoardTags(stateManager: StateManager): string[] {
+  const configured = [
+    ...(stateManager.getSetting('tag-sort') || []).map((sort) => sort.tag),
+    ...(stateManager.getSetting('tag-colors') || []).map((color) => color.tagKey),
+  ];
+  const tags = new Map<string, string>();
+
+  configured.forEach((tag) => {
+    const name = stripHash((tag || '').trim());
+    if (name && !tags.has(name.toLowerCase())) tags.set(name.toLowerCase(), name);
+  });
+
+  return Array.from(tags.values());
 }
 
 export class DateSuggest extends EditorSuggest<[]> {
@@ -216,5 +240,56 @@ export class TimeSuggest extends EditorSuggest<string> {
   close(): void {
     super.close();
     this.times = null;
+  }
+}
+
+export class BoardTagSuggest extends EditorSuggest<string> {
+  plugin: KanbanPlugin;
+
+  constructor(app: App, plugin: KanbanPlugin) {
+    super(app);
+    this.app = app;
+    this.plugin = plugin;
+  }
+
+  onTrigger(cursor: EditorPosition, editor: Editor, file: TFile): EditorSuggestTriggerInfo | null {
+    const stateManager = this.plugin.getStateManager(file);
+    if (!stateManager?.getSetting('only-suggest-board-tags')) return null;
+
+    const match = matchTag(editor, cursor);
+    if (!match || !getBoardTags(stateManager).length) return null;
+
+    return {
+      start: { line: cursor.line, ch: cursor.ch - match[1].length - 1 },
+      end: cursor,
+      query: match[1],
+    };
+  }
+
+  getSuggestions(context: EditorSuggestContext): string[] {
+    const stateManager = this.plugin.getStateManager(context.file);
+    if (!stateManager) return [];
+
+    const query = context.query.toLowerCase();
+    return getBoardTags(stateManager).filter((tag) => tag.toLowerCase().includes(query));
+  }
+
+  renderSuggestion(tag: string, el: HTMLElement): void {
+    el.setText(tag);
+  }
+
+  selectSuggestion(tag: string): void {
+    const { context } = this;
+    if (!context) return;
+
+    const replacement = `#${tag} `;
+
+    context.editor.replaceRange(replacement, context.start, context.end);
+    context.editor.setCursor({
+      line: context.start.line,
+      ch: context.start.ch + replacement.length,
+    });
+    context.editor.focus();
+    this.close();
   }
 }

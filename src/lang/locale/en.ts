@@ -181,6 +181,9 @@ const en = {
   'Enable auto sort columns': 'Enable auto sort columns',
   'When toggled, a list is sorted by tags whenever its cards are added, moved or edited. Uses the tag sort order above.':
     'When toggled, a list is sorted by tags whenever its cards are added, moved or edited. Uses the tag sort order above.',
+  'Only suggest board tags': 'Only suggest board tags',
+  'When toggled, typing # in a card only suggests the tags from the tag sort order and tag colors.':
+    'When toggled, typing # in a card only suggests the tags from the tag sort order and tag colors.',
 
   // TagColorSettings.tsx
   'Add tag color': 'Add tag color',
